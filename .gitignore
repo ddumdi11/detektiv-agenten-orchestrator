@@ -75,6 +75,8 @@ screenshots/
 *.png
 *.gif
 *.bmp
+# Ausnahme: Social-Preview-Bild der Landing Page (GitHub Pages / LinkedIn)
+!docs/assets/og-image.png
 
 # Test documents
 test-document.txt

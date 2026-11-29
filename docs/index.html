@@ -389,8 +389,8 @@
                     <p>Volle Kontrolle mit LangChain-RAG oder schneller Einstieg über einen AnythingLLM-Workspace.</p>
                 </div>
                 <div class="kit-item">
-                    <h3>Feinjustierung</h3>
-                    <p>Abschnittsgröße, Überlappung, Anzahl der Treffer und Ähnlichkeitsschwelle lassen sich in den RAG-Einstellungen anpassen.</p>
+                    <h3>Feinjustierung (in Arbeit)</h3>
+                    <p>Für Abschnittsgröße, Überlappung, Trefferzahl und Ähnlichkeitsschwelle gibt es bereits Regler in der Oberfläche. Im Verhör nutzt der Zeuge aber vorerst feste Standardwerte, etwa fünf Treffer pro Frage.</p>
                 </div>
                 <div class="kit-item">
                     <h3>Verhörprotokoll</h3>
@@ -413,7 +413,7 @@
                 <ul>
                     <li>Node.js 18 LTS oder neuer<span>Electron, React, TypeScript</span></li>
                     <li>Python 3.8 oder neuer<span>für die ChromaDB-Vektordatenbank</span></li>
-                    <li>Ollama<span>nomic-embed-text, qwen2:7b-instruct o. Ä.</span></li>
+                    <li>Ollama<span>nomic-embed-text (Einbettung) + qwen2:7b-instruct (Zeugenaussagen)</span></li>
                     <li>API-Schlüssel für Claude oder GPT<span>für den Detektiv</span></li>
                     <li>Visual Studio 2022 Build Tools<span>für native Module unter Windows</span></li>
                 </ul>
@@ -427,6 +427,7 @@ py -m venv chroma-env
 chroma-env\Scripts\activate
 pip install chromadb
 ollama pull nomic-embed-text
+ollama pull qwen2:7b-instruct
 
 <span class="c"># Verhör eröffnen</span>
 chroma run --port 8000
