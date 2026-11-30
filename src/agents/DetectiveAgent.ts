@@ -12,6 +12,13 @@ export type QuestioningStrategy =
   | 'contradiction'    // Find inconsistencies with general knowledge
   | 'timeline';        // Extract chronological sequence
 
+/** Output budget for generating the next question */
+export const QUESTION_MAX_TOKENS = 500;
+/** Output budget for analyzing an answer (findings + follow-ups) */
+export const ANALYSIS_MAX_TOKENS = 2000;
+/** Appended to the last item when the LLM output was cut off at the token limit */
+export const TRUNCATION_MARKER = ' […]';
+
 export interface DetectiveConfig {
   provider: 'openai' | 'anthropic' | 'gemini';
   apiKey: string;
@@ -196,7 +203,7 @@ Ask about the sequence, process, or timeline of what happens. Return ONLY the qu
     if (this.anthropic) {
       const message = await this.anthropic.messages.create({
         model: this.config.model,
-        max_tokens: 200,
+        max_tokens: QUESTION_MAX_TOKENS,
         messages: [
           {
             role: 'user',
@@ -205,6 +212,7 @@ Ask about the sequence, process, or timeline of what happens. Return ONLY the qu
         ],
       });
 
+      this.warnIfTruncated('question', message.stop_reason);
       const textContent = message.content.find((block) => block.type === 'text');
       if (textContent && textContent.type === 'text') {
         return textContent.text.trim();
@@ -212,7 +220,7 @@ Ask about the sequence, process, or timeline of what happens. Return ONLY the qu
     } else if (this.openai) {
       const response = await this.openai.chat.completions.create({
         model: this.config.model,
-        max_tokens: 200,
+        max_tokens: QUESTION_MAX_TOKENS,
         messages: [
           {
             role: 'user',
@@ -221,6 +229,7 @@ Ask about the sequence, process, or timeline of what happens. Return ONLY the qu
         ],
       });
 
+      this.warnIfTruncated('question', response.choices[0]?.finish_reason);
       const content = response.choices[0]?.message?.content;
       if (content) {
         return content.trim();
@@ -333,7 +342,7 @@ If the answer states that information is not in the document, note this as a fin
     if (this.anthropic) {
       const message = await this.anthropic.messages.create({
         model: this.config.model,
-        max_tokens: 1000,
+        max_tokens: ANALYSIS_MAX_TOKENS,
         messages: [
           {
             role: 'user',
@@ -342,14 +351,15 @@ If the answer states that information is not in the document, note this as a fin
         ],
       });
 
+      const truncated = this.warnIfTruncated('analysis', message.stop_reason);
       const textContent = message.content.find((block) => block.type === 'text');
       if (textContent && textContent.type === 'text') {
-        return this.parseAnalysisResponse(textContent.text);
+        return this.parseAnalysisResponse(textContent.text, truncated);
       }
     } else if (this.openai) {
       const response = await this.openai.chat.completions.create({
         model: this.config.model,
-        max_tokens: 1000,
+        max_tokens: ANALYSIS_MAX_TOKENS,
         messages: [
           {
             role: 'user',
@@ -358,9 +368,10 @@ If the answer states that information is not in the document, note this as a fin
         ],
       });
 
+      const truncated = this.warnIfTruncated('analysis', response.choices[0]?.finish_reason);
       const content = response.choices[0]?.message?.content;
       if (content) {
-        return this.parseAnalysisResponse(content);
+        return this.parseAnalysisResponse(content, truncated);
       }
     }
 
@@ -393,7 +404,7 @@ If the answer states that information is not in the document, note this as a fin
   /**
    * Parse LLM analysis response into findings and curiosity triggers
    */
-  private parseAnalysisResponse(analysisText: string): {
+  parseAnalysisResponse(analysisText: string, truncated = false): {
     findings: string[];
     curiosityTriggers: string[];
   } {
@@ -403,27 +414,65 @@ If the answer states that information is not in the document, note this as a fin
     // Support both English and German markers
     const findingsMatch = analysisText.match(/(?:FINDINGS|ERKENNTNISSE):\s*([\s\S]*?)(?=(?:CURIOSITY|NACHFRAGEN):|$)/i);
     if (findingsMatch) {
-      const findingsText = findingsMatch[1];
-      const findingLines = findingsText
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line.startsWith('-'))
-        .map((line) => line.substring(1).trim());
-      findings.push(...findingLines);
+      findings.push(...this.parseBulletList(findingsMatch[1]));
     }
 
     const curiosityMatch = analysisText.match(/(?:CURIOSITY|NACHFRAGEN):\s*([\s\S]*?)$/i);
     if (curiosityMatch) {
-      const curiosityText = curiosityMatch[1];
-      const curiosityLines = curiosityText
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line.startsWith('-'))
-        .map((line) => line.substring(1).trim());
-      curiosityTriggers.push(...curiosityLines);
+      curiosityTriggers.push(...this.parseBulletList(curiosityMatch[1]));
+    }
+
+    // Output cut off at the token limit: the last item is incomplete - mark it visibly
+    if (truncated) {
+      const lastList = curiosityTriggers.length > 0 ? curiosityTriggers : findings;
+      if (lastList.length > 0) {
+        lastList[lastList.length - 1] += TRUNCATION_MARKER;
+      }
     }
 
     return { findings, curiosityTriggers };
+  }
+
+  /**
+   * Parse "- item" lines; indented/wrapped continuation lines are joined to
+   * the preceding item instead of being dropped (prevented mid-sentence findings).
+   */
+  private parseBulletList(text: string): string[] {
+    const items: string[] = [];
+    for (const rawLine of text.split('\n')) {
+      const line = rawLine.trim();
+      if (!line || this.isPartialSectionMarker(line)) continue;
+      if (line.startsWith('-')) {
+        items.push(line.substring(1).trim());
+      } else if (items.length > 0 && line !== '...') {
+        items[items.length - 1] += ` ${line}`;
+      }
+    }
+    return items;
+  }
+
+  /**
+   * A section header cut off at the token limit (e.g. "CURIOS") must not be
+   * glued onto the preceding item as if it were a wrapped sentence.
+   */
+  private isPartialSectionMarker(line: string): boolean {
+    const word = line.replace(/:$/, '');
+    if (!/^[A-Z]+$/.test(word)) return false;
+    return ['FINDINGS', 'CURIOSITY', 'ERKENNTNISSE', 'NACHFRAGEN'].some((marker) =>
+      marker.startsWith(word)
+    );
+  }
+
+  /**
+   * Log a warning when the LLM stopped at the token limit.
+   * Anthropic reports stop_reason 'max_tokens', OpenAI finish_reason 'length'.
+   */
+  private warnIfTruncated(step: 'question' | 'analysis', reason: string | null | undefined): boolean {
+    const truncated = reason === 'max_tokens' || reason === 'length';
+    if (truncated) {
+      console.warn(`[DetectiveAgent] ${step} output truncated at token limit (reason=${reason})`);
+    }
+    return truncated;
   }
 
   /**

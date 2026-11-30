@@ -8,7 +8,7 @@ import { OllamaEmbeddings } from '@langchain/community/embeddings/ollama';
 
 export interface EmbeddingServiceConfig {
   model: string;           // Default: "nomic-embed-text"
-  baseUrl: string;         // Default: "http://localhost:11434"
+  baseUrl: string;         // Default: "http://127.0.0.1:11434"
   batchSize: number;       // Default: 10
 }
 
@@ -19,7 +19,7 @@ export class EmbeddingService {
   constructor(config: Partial<EmbeddingServiceConfig> = {}) {
     this.config = {
       model: config.model || 'nomic-embed-text',
-      baseUrl: config.baseUrl || 'http://localhost:11434',
+      baseUrl: config.baseUrl || 'http://127.0.0.1:11434',
       batchSize: Math.max(1, (config.batchSize ?? 10)),
     };
 

@@ -9,6 +9,9 @@ import { EmbeddingService } from '../services/EmbeddingService';
 import { VectorStoreManager } from '../services/VectorStoreManager';
 import { OllamaEmbeddings } from '@langchain/community/embeddings/ollama';
 
+/** Max wait for the body of an Ollama error response (it is tiny JSON) */
+const OLLAMA_ERROR_BODY_TIMEOUT_MS = 2000;
+
 interface WitnessAgentConfig {
   mode: 'anythingllm' | 'langchain';
   language?: 'de' | 'en';
@@ -292,6 +295,9 @@ private async askLangChain(question: string): Promise<string> {
     }
 
     // Retrieve relevant chunks
+    if (!this.vectorStoreManager) {
+      throw new Error('Vector store not initialized - document processing did not complete');
+    }
     const relevantDocs = await this.vectorStoreManager.search(question, { k: 5 });
     console.log(`[WitnessAgent] Retrieved ${relevantDocs.length} relevant chunks`);
 
@@ -340,7 +346,26 @@ ${answerLabel}`;
     );
 
     if (!ollamaResponse.ok) {
-      throw new Error(`Ollama API request failed: ${ollamaResponse.status}`);
+      // Ollama returns e.g. {"error":"model 'x' not found"} - keep it for diagnosis
+      // Bounded read: a stalled body must not delay the failure (fallback: status only)
+      let detail = '';
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const body = await Promise.race([
+          ollamaResponse.text(),
+          new Promise<string>((resolve) => {
+            timer = setTimeout(() => resolve(''), OLLAMA_ERROR_BODY_TIMEOUT_MS);
+          }),
+        ]);
+        detail = body.replace(/\s+/g, ' ').trim().slice(0, 300);
+      } catch {
+        // Body not readable - status alone must do
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      throw new Error(
+        `Ollama API request failed: ${ollamaResponse.status}${detail ? ` - ${detail}` : ''}`
+      );
     }
 
     const ollamaData = await ollamaResponse.json();
@@ -368,9 +393,9 @@ ${answerLabel}`;
       chunkSize: 1000,
       chunkOverlap: 200,
       embeddingModel: 'nomic-embed-text',
-      ollamaBaseUrl: 'http://localhost:11434',
+      ollamaBaseUrl: 'http://127.0.0.1:11434',
       embeddingBatchSize: 10,
-      chromaBaseUrl: 'http://localhost:8000',
+      chromaBaseUrl: 'http://127.0.0.1:8000',
       retrievalK: 5,
       scoreThreshold: 0,
       generationModel: 'qwen2.5:7b',

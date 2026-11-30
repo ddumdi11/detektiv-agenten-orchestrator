@@ -66,6 +66,7 @@ export interface ElectronAPI {
 
     getDefaultDetective: () => Promise<string | null>;
     getDefaultWitness: () => Promise<string>;
+    getDetectiveModels: () => Promise<{ anthropic: string; openai: string }>;
     getRaw: () => Promise<string>;
   };
 }

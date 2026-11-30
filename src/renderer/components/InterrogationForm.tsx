@@ -29,8 +29,9 @@ export const InterrogationForm: React.FC<InterrogationFormProps> = ({
   const [language, setLanguage] = useState<'de' | 'en'>('en');
   const [validationError, setValidationError] = useState<string>('');
   const [loadError, setLoadError] = useState<string>('');
+  const [detectiveModels, setDetectiveModels] = useState<{ anthropic: string; openai: string } | null>(null);
 
-  // Load default witness workspace on mount
+  // Load default witness workspace and configured detective models on mount
   useEffect(() => {
     const loadDefaults = async () => {
       try {
@@ -41,10 +42,21 @@ export const InterrogationForm: React.FC<InterrogationFormProps> = ({
       } catch {
         setLoadError('Failed to load default witness workspace. Please enter manually.');
       }
+
+      try {
+        setDetectiveModels(await window.electronAPI.config.getDetectiveModels());
+      } catch {
+        // Label falls back to the provider name only
+      }
     };
 
     loadDefaults();
   }, []);
+
+  // A changed document or witness mode makes an earlier validation error stale
+  useEffect(() => {
+    setValidationError('');
+  }, [selectedDocument, witnessMode]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,8 +139,12 @@ export const InterrogationForm: React.FC<InterrogationFormProps> = ({
             className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
             disabled={isRunning}
           >
-            <option value="anthropic">Anthropic Claude Sonnet 4</option>
-            <option value="openai">OpenAI GPT-4o-mini</option>
+            <option value="anthropic">
+              Anthropic{detectiveModels ? ` (${detectiveModels.anthropic})` : ''}
+            </option>
+            <option value="openai">
+              OpenAI{detectiveModels ? ` (${detectiveModels.openai})` : ''}
+            </option>
             <option value="gemini" disabled>Google Gemini (Coming Soon)</option>
           </select>
         </div>

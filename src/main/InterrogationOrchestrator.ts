@@ -11,6 +11,23 @@ import * as dotenv from 'dotenv';
 // Load environment variables
 dotenv.config();
 
+/**
+ * Fallback models when ANTHROPIC_MODEL / OPENAI_MODEL are not set in .env.
+ */
+export const DEFAULT_DETECTIVE_MODELS = {
+  anthropic: 'claude-sonnet-4-20250514',
+  openai: 'gpt-4o-mini',
+} as const;
+
+/**
+ * Resolve the detective models actually used (single source for the
+ * orchestrator and the UI label).
+ */
+export const getDetectiveModels = (): { anthropic: string; openai: string } => ({
+  anthropic: process.env.ANTHROPIC_MODEL || DEFAULT_DETECTIVE_MODELS.anthropic,
+  openai: process.env.OPENAI_MODEL || DEFAULT_DETECTIVE_MODELS.openai,
+});
+
 export interface InterrogationConfig {
   hypothesis: string;
   detectiveProvider: 'openai' | 'anthropic' | 'gemini';
@@ -202,11 +219,11 @@ export class InterrogationOrchestrator {
     switch (provider) {
       case 'anthropic':
         apiKey = process.env.ANTHROPIC_API_KEY || '';
-        model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-20250514';
+        model = getDetectiveModels().anthropic;
         break;
       case 'openai':
         apiKey = process.env.OPENAI_API_KEY || '';
-        model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+        model = getDetectiveModels().openai;
         break;
       case 'gemini':
         throw new Error('Gemini provider not yet implemented');
@@ -251,8 +268,8 @@ export class InterrogationOrchestrator {
       });
     } else if (config.witnessMode === 'langchain') {
       const documentPath = config.documentPath || '';
-      const ollamaBaseUrl = config.ollamaBaseUrl || 'http://localhost:11434';
-      const chromaBaseUrl = config.chromaBaseUrl || 'http://localhost:8000';
+      const ollamaBaseUrl = config.ollamaBaseUrl || 'http://127.0.0.1:11434';
+      const chromaBaseUrl = config.chromaBaseUrl || 'http://127.0.0.1:8000';
       const collectionName = config.collectionName || `witness-${config.sessionId}`;
 
       if (!documentPath) {
