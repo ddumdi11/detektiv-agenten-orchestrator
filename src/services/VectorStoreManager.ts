@@ -32,7 +32,7 @@ export class VectorStoreManager {
     config: VectorStoreConfig
   ) {
     this.embeddings = embeddings;
-    this.config = config;
+    this.config = { ...config, url: config.url ?? 'http://127.0.0.1:8000' };
   }
 
   /**

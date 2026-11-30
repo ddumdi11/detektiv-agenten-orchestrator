@@ -441,7 +441,7 @@ If the answer states that information is not in the document, note this as a fin
     const items: string[] = [];
     for (const rawLine of text.split('\n')) {
       const line = rawLine.trim();
-      if (!line) continue;
+      if (!line || this.isPartialSectionMarker(line)) continue;
       if (line.startsWith('-')) {
         items.push(line.substring(1).trim());
       } else if (items.length > 0 && line !== '...') {
@@ -449,6 +449,18 @@ If the answer states that information is not in the document, note this as a fin
       }
     }
     return items;
+  }
+
+  /**
+   * A section header cut off at the token limit (e.g. "CURIOS") must not be
+   * glued onto the preceding item as if it were a wrapped sentence.
+   */
+  private isPartialSectionMarker(line: string): boolean {
+    const word = line.replace(/:$/, '');
+    if (!/^[A-Z]+$/.test(word)) return false;
+    return ['FINDINGS', 'CURIOSITY', 'ERKENNTNISSE', 'NACHFRAGEN'].some((marker) =>
+      marker.startsWith(word)
+    );
   }
 
   /**

@@ -434,7 +434,7 @@ export const ipcHandlers = {
     return process.env.WITNESS_WORKSPACE_SLUG || '';
   },
 
-  'config:getDetectiveModels': async (event: IpcMainInvokeEvent) => {
+  'config:getDetectiveModels': async (_event: IpcMainInvokeEvent) => {
     // Models actually used by the orchestrator (.env or fallback)
     return getDetectiveModels();
   },

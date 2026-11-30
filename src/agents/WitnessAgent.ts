@@ -9,6 +9,9 @@ import { EmbeddingService } from '../services/EmbeddingService';
 import { VectorStoreManager } from '../services/VectorStoreManager';
 import { OllamaEmbeddings } from '@langchain/community/embeddings/ollama';
 
+/** Max wait for the body of an Ollama error response (it is tiny JSON) */
+const OLLAMA_ERROR_BODY_TIMEOUT_MS = 2000;
+
 interface WitnessAgentConfig {
   mode: 'anythingllm' | 'langchain';
   language?: 'de' | 'en';
@@ -344,11 +347,21 @@ ${answerLabel}`;
 
     if (!ollamaResponse.ok) {
       // Ollama returns e.g. {"error":"model 'x' not found"} - keep it for diagnosis
+      // Bounded read: a stalled body must not delay the failure (fallback: status only)
       let detail = '';
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        detail = (await ollamaResponse.text()).replace(/\s+/g, ' ').trim().slice(0, 300);
+        const body = await Promise.race([
+          ollamaResponse.text(),
+          new Promise<string>((resolve) => {
+            timer = setTimeout(() => resolve(''), OLLAMA_ERROR_BODY_TIMEOUT_MS);
+          }),
+        ]);
+        detail = body.replace(/\s+/g, ' ').trim().slice(0, 300);
       } catch {
         // Body not readable - status alone must do
+      } finally {
+        if (timer) clearTimeout(timer);
       }
       throw new Error(
         `Ollama API request failed: ${ollamaResponse.status}${detail ? ` - ${detail}` : ''}`

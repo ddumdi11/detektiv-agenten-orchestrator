@@ -52,6 +52,16 @@ describe('DetectiveAgent.parseAnalysisResponse', () => {
     expect(result.curiosityTriggers).toEqual([]);
   });
 
+  it('drops a section header cut off at the token limit', () => {
+    const result = agent.parseAnalysisResponse('FINDINGS:\n- Confirmed fact.\n\nCURIOS', true);
+    expect(result.findings).toEqual([`Confirmed fact.${TRUNCATION_MARKER}`]);
+  });
+
+  it('keeps a genuine wrapped line in capitals that is no marker prefix', () => {
+    const result = agent.parseAnalysisResponse('FINDINGS:\n- Mentions the\n  NASA');
+    expect(result.findings).toEqual(['Mentions the NASA']);
+  });
+
   it('adds no marker when not truncated', () => {
     const result = agent.parseAnalysisResponse('FINDINGS:\n- Fact');
     expect(result.findings).toEqual(['Fact']);
