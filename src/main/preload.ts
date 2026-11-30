@@ -68,6 +68,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
     getDefaultWitness: () => ipcRenderer.invoke('config:getDefaultWitness'),
 
+    getDetectiveModels: () => ipcRenderer.invoke('config:getDetectiveModels'),
+
     getRaw: () => ipcRenderer.invoke('config:getRaw'),
   },
 });

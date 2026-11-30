@@ -13,15 +13,15 @@ const App: React.FC = () => {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [selectedSession, setSelectedSession] = useState<InterrogationSession | null>(null);
   const [isRunning, setIsRunning] = useState(false);
-  const [witnessMode, setWitnessMode] = useState<'anythingllm' | 'langchain'>('anythingllm');
+  const [witnessMode, setWitnessMode] = useState<'anythingllm' | 'langchain'>('langchain');
   const [selectedDocument, setSelectedDocument] = useState<DocumentSource | null>(null);
   const [ragSettings, setRagSettings] = useState({
     chunkSize: 1000,
     chunkOverlap: 200,
     embeddingModel: 'nomic-embed-text',
-    ollamaBaseUrl: 'http://localhost:11434',
+    ollamaBaseUrl: 'http://127.0.0.1:11434',
     embeddingBatchSize: 10,
-    chromaBaseUrl: 'http://localhost:8000',
+    chromaBaseUrl: 'http://127.0.0.1:8000',
     retrievalK: 5,
     scoreThreshold: 0,
     generationModel: 'qwen2.5:7b',
@@ -97,8 +97,8 @@ const App: React.FC = () => {
         // LangChain mode
         ...(witnessMode === 'langchain' && selectedDocument && {
           documentPath: selectedDocument.filePath,
-          ollamaBaseUrl: 'http://localhost:11434', // Default values, will be configurable later
-          chromaBaseUrl: 'http://localhost:8000',
+          ollamaBaseUrl: 'http://127.0.0.1:11434', // Default values, will be configurable later
+          chromaBaseUrl: 'http://127.0.0.1:8000',
           collectionName: selectedDocument.vectorStoreCollectionId,
         }),
       };
@@ -164,9 +164,9 @@ const App: React.FC = () => {
       chunkSize: 1000,
       chunkOverlap: 200,
       embeddingModel: 'nomic-embed-text',
-      ollamaBaseUrl: 'http://localhost:11434',
+      ollamaBaseUrl: 'http://127.0.0.1:11434',
       embeddingBatchSize: 10,
-      chromaBaseUrl: 'http://localhost:8000',
+      chromaBaseUrl: 'http://127.0.0.1:8000',
       retrievalK: 5,
       scoreThreshold: 0,
       generationModel: 'qwen2.5:7b',

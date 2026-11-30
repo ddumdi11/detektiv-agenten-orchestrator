@@ -10,7 +10,7 @@ import { Document } from '@langchain/core/documents';
 import type { OllamaEmbeddings } from '@langchain/community/embeddings/ollama';
 
 export interface VectorStoreConfig {
-  url?: string;             // Default: "http://localhost:8000" (optional for in-memory)
+  url?: string;             // Default: "http://127.0.0.1:8000" (optional for in-memory)
   collectionName: string;   // e.g., "witness-docs-workspace123"
   useInMemory?: boolean;    // Use in-memory store instead of ChromaDB
 }

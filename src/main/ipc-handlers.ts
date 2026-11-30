@@ -5,7 +5,7 @@
 
 import { IpcMainInvokeEvent, BrowserWindow, app } from 'electron';
 import { randomUUID } from 'crypto';
-import { InterrogationOrchestrator } from './InterrogationOrchestrator';
+import { InterrogationOrchestrator, getDetectiveModels } from './InterrogationOrchestrator';
 import { DocumentLoader } from '../services/DocumentLoader';
 import { TextSplitter } from '../services/TextSplitter';
 import { EmbeddingService } from '../services/EmbeddingService';
@@ -82,7 +82,7 @@ async function processDocument(documentId: string) {
     const documentLoader = new DocumentLoader();
     const textSplitter = new TextSplitter({ chunkSize: 1000, chunkOverlap: 200 });
     const embeddingService = new EmbeddingService({
-      baseUrl: 'http://localhost:11434',
+      baseUrl: 'http://127.0.0.1:11434',
       model: 'nomic-embed-text',
       batchSize: 10,
     });
@@ -91,11 +91,11 @@ async function processDocument(documentId: string) {
     const { OllamaEmbeddings } = await import('@langchain/community/embeddings/ollama');
     const embeddings = new OllamaEmbeddings({
       model: 'nomic-embed-text',
-      baseUrl: 'http://localhost:11434',
+      baseUrl: 'http://127.0.0.1:11434',
     });
 
     const vectorStoreManager = new VectorStoreManager(embeddings, {
-      url: 'http://localhost:8000',
+      url: 'http://127.0.0.1:8000',
       collectionName: document.vectorStoreCollectionId,
     });
 
@@ -434,6 +434,11 @@ export const ipcHandlers = {
     return process.env.WITNESS_WORKSPACE_SLUG || '';
   },
 
+  'config:getDetectiveModels': async (event: IpcMainInvokeEvent) => {
+    // Models actually used by the orchestrator (.env or fallback)
+    return getDetectiveModels();
+  },
+
   'config:getRaw': async (event: IpcMainInvokeEvent) => {
     // TODO: Implement actual config file reading
     // For now, return mock encrypted config
@@ -595,9 +600,9 @@ export const ipcHandlers = {
       chunkSize: 1000,
       chunkOverlap: 200,
       embeddingModel: 'nomic-embed-text',
-      ollamaBaseUrl: 'http://localhost:11434',
+      ollamaBaseUrl: 'http://127.0.0.1:11434',
       embeddingBatchSize: 10,
-      chromaBaseUrl: 'http://localhost:8000',
+      chromaBaseUrl: 'http://127.0.0.1:8000',
       retrievalK: 5,
       scoreThreshold: 0,
       generationModel: 'qwen2.5:7b',
