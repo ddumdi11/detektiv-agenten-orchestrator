@@ -69,6 +69,26 @@ analysis_*.md
 test-output/
 screenshots/
 
-# LangChain RAG temporary files
+# Image files (screenshots, bugs, etc.)
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.bmp
+# Ausnahme: Social-Preview-Bild der Landing Page (GitHub Pages / LinkedIn)
+!docs/assets/og-image.png
+
+# Test documents
+test-document.txt
+Test_Dokument.txt
+*test*.txt
+
+# Local backup files
+*.local
+
+# Chroma database files
+chroma/
 chroma-env/
+
+# Temporary documents
 temp-documents/

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detektiv-Agenten-Orchestrator – KI verhört KI</title>
+    <meta name="description" content="Desktop-App, in der ein Detektiv-Agent (Claude oder GPT) einen lokalen Zeugen-Agenten über deine Dokumente verhört – mit vier Verhörtaktiken, lokaler Dokumentensuche und einem Protokoll, das Lücken sichtbar macht.">
+    <link rel="canonical" href="https://ddumdi11.github.io/detektiv-agenten-orchestrator/">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>">
+
+    <!-- Open Graph (LinkedIn „Im Fokus", Facebook u. a.) — Bild neu erzeugen: assets/make_og_image.py -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:site_name" content="Detektiv-Agenten-Orchestrator">
+    <meta property="og:title" content="KI verhört KI – Detektiv-Agenten-Orchestrator">
+    <meta property="og:description" content="Ein Detektiv-Agent befragt deine Dokumente, bis die Lücken in der Aussage sichtbar werden. Open Source, mit lokaler Dokumentensuche.">
+    <meta property="og:url" content="https://ddumdi11.github.io/detektiv-agenten-orchestrator/">
+    <meta property="og:image" content="https://ddumdi11.github.io/detektiv-agenten-orchestrator/assets/og-image.png">
+    <meta property="og:image:secure_url" content="https://ddumdi11.github.io/detektiv-agenten-orchestrator/assets/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ermittlungsakte mit der Überschrift „KI verhört KI.“ und rotem Stempel „In Ermittlung“">
+
+    <!-- Twitter/X Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KI verhört KI – Detektiv-Agenten-Orchestrator">
+    <meta name="twitter:description" content="Ein Detektiv-Agent befragt deine Dokumente, bis die Lücken in der Aussage sichtbar werden.">
+    <meta name="twitter:image" content="https://ddumdi11.github.io/detektiv-agenten-orchestrator/assets/og-image.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --paper: #f1e8d4;
+            --paper-dark: #e6d9bc;
+            --card: #fbf6ea;
+            --kraft: #b08a54;
+            --kraft-dark: #8a6a3c;
+            --ink: #261e16;
+            --ink-soft: #5c4c3a;
+            --rule: #a08560;
+            --red: #aa261e;
+            --serif: "Lora", Georgia, "Times New Roman", serif;
+            --mono: "Courier Prime", "Courier New", Courier, monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--serif);
+            color: var(--ink);
+            background-color: var(--paper);
+            /* feines Papierkorn ohne externe Grafik */
+            background-image:
+                radial-gradient(rgba(120, 90, 50, 0.07) 1px, transparent 1px),
+                radial-gradient(rgba(120, 90, 50, 0.05) 1px, transparent 1px);
+            background-size: 7px 7px, 13px 13px;
+            background-position: 0 0, 3px 5px;
+            line-height: 1.65;
+            font-size: 18px;
+        }
+
+        .container { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+
+        a { color: var(--red); }
+
+        .mono { font-family: var(--mono); }
+
+        /* ---------- Hero ---------- */
+        .hero { padding: 56px 0 72px; }
+        .hero .container { position: relative; }
+
+        .file-head {
+            display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+            border-bottom: 2px solid var(--rule); padding-bottom: 18px;
+        }
+
+        .file-tab {
+            font-family: var(--mono); font-weight: 700; letter-spacing: 0.08em;
+            background: var(--kraft); color: #faf3e4;
+            padding: 6px 18px; border-radius: 6px; font-size: 0.95rem;
+        }
+
+        .file-subject { font-family: var(--mono); color: var(--ink-soft); font-size: 0.95rem; }
+
+        .hero h1 {
+            font-size: clamp(3rem, 9vw, 6.2rem); line-height: 1.02; font-weight: 700;
+            margin: 44px 0 26px; letter-spacing: -0.01em;
+        }
+
+        .hero .lead {
+            font-family: var(--mono); font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+            max-width: 46ch; line-height: 1.6;
+        }
+
+        .stamp {
+            position: absolute; top: -18px; right: 28px;
+            font-family: var(--mono); font-weight: 700; color: var(--red);
+            border: 5px solid var(--red); border-radius: 8px;
+            padding: 6px 22px; font-size: 1.6rem; letter-spacing: 0.06em;
+            transform: rotate(-9deg); opacity: 0.82;
+            /* etwas Abrieb */
+            -webkit-mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgba(0,0,0,0.75) 61%, #000 72%);
+            mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgba(0,0,0,0.75) 61%, #000 72%);
+            pointer-events: none;
+        }
+
+        .hero-meta {
+            margin-top: 34px; font-family: var(--mono); color: var(--ink-soft); font-size: 0.95rem;
+        }
+
+        .buttons { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 36px; }
+
+        .btn {
+            font-family: var(--mono); font-weight: 700; text-decoration: none;
+            padding: 12px 24px; border: 2px solid var(--ink); border-radius: 4px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .btn-primary { background: var(--ink); color: var(--paper); }
+        .btn-secondary { color: var(--ink); background: transparent; }
+        .btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--kraft); }
+
+        /* ---------- Abschnitte ---------- */
+        section { padding: 64px 0; border-top: 1px dashed var(--rule); }
+
+        .section-label {
+            font-family: var(--mono); color: var(--red); font-weight: 700;
+            letter-spacing: 0.12em; font-size: 0.85rem; text-transform: uppercase;
+        }
+
+        h2 { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.15; margin: 8px 0 18px; }
+
+        .intro { max-width: 62ch; color: var(--ink-soft); margin-bottom: 36px; }
+
+        /* Die Beteiligten */
+        .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+
+        .party {
+            background: var(--card); border: 1px solid var(--paper-dark);
+            padding: 28px 30px; position: relative;
+            box-shadow: 0 1px 0 rgba(0,0,0,0.04), 6px 6px 0 var(--paper-dark);
+        }
+        .party .role { font-family: var(--mono); font-size: 0.85rem; color: var(--ink-soft); letter-spacing: 0.08em; }
+        .party h3 { font-size: 1.55rem; margin: 4px 0 12px; }
+        .party ul { list-style: none; }
+        .party li { padding-left: 1.3em; position: relative; margin-bottom: 6px; }
+        .party li::before { content: "—"; position: absolute; left: 0; color: var(--kraft-dark); }
+
+        /* Ablauf */
+        .flow {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+            margin-top: 34px; counter-reset: step;
+        }
+        .flow-step {
+            background: var(--card); border-top: 4px solid var(--kraft);
+            padding: 18px 16px; font-size: 0.95rem; position: relative;
+        }
+        .flow-step::before {
+            counter-increment: step; content: "0" counter(step);
+            display: block; font-family: var(--mono); font-weight: 700; color: var(--red);
+            margin-bottom: 6px;
+        }
+        .flow-step strong { display: block; font-size: 1.02rem; margin-bottom: 4px; }
+        .flow-note { margin-top: 16px; font-family: var(--mono); font-size: 0.9rem; color: var(--ink-soft); }
+
+        /* Taktiken als Karteikarten */
+        .tactics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+        .tactic {
+            background: var(--card);
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(120,150,190,0.25) 31px, rgba(120,150,190,0.25) 32px);
+            border: 1px solid var(--paper-dark); border-top: 3px solid rgba(170, 38, 30, 0.55);
+            padding: 22px 26px 24px;
+        }
+        .tactic .code { font-family: var(--mono); color: var(--ink-soft); font-size: 0.85rem; }
+        .tactic h3 { font-size: 1.35rem; margin: 2px 0 8px; }
+        .tactic p { line-height: 2; }
+
+        /* Protokoll */
+        .protocol {
+            background: #fffdf7; border: 1px solid var(--paper-dark);
+            box-shadow: 8px 8px 0 var(--paper-dark);
+            padding: 38px 44px; font-family: var(--mono); font-size: 0.98rem; line-height: 1.7;
+            position: relative;
+        }
+        .protocol h4 {
+            font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.12em;
+            font-size: 0.85rem; color: var(--red); margin: 26px 0 8px;
+        }
+        .protocol h4:first-child { margin-top: 0; }
+        .protocol .q { font-weight: 700; }
+        .protocol .a { margin: 6px 0 0 0; padding-left: 16px; border-left: 3px solid var(--paper-dark); }
+        .protocol .gap { background: rgba(170, 38, 30, 0.09); }
+        .protocol .finding { margin-bottom: 4px; }
+        .protocol .status {
+            margin-top: 28px; padding-top: 16px; border-top: 1px dashed var(--rule);
+            display: flex; gap: 26px; flex-wrap: wrap; color: var(--ink-soft);
+        }
+        .protocol .status b { color: var(--ink); }
+        .protocol-note { margin-top: 18px; font-size: 0.9rem; color: var(--ink-soft); font-style: italic; }
+
+        /* Ausrüstung */
+        .kit { display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px 40px; }
+        .kit-item h3 { font-size: 1.2rem; margin-bottom: 6px; }
+        .kit-item h3::before { content: "▸ "; color: var(--red); font-family: var(--mono); }
+        .kit-item p { color: var(--ink-soft); }
+
+        .privacy {
+            margin-top: 38px; padding: 18px 22px; border: 2px solid var(--ink);
+            font-family: var(--mono); font-size: 0.95rem; background: var(--card);
+        }
+
+        /* Ermittlungsstand */
+        .status-grid { display: grid; grid-template-columns: 1fr; gap: 30px; }
+        .status-grid > * { min-width: 0; }
+        .status-grid ul { list-style: none; columns: 2; column-gap: 44px; }
+        .status-grid li { padding: 6px 0; border-bottom: 1px dotted var(--rule); break-inside: avoid; }
+        .status-grid li span { font-family: var(--mono); color: var(--ink-soft); font-size: 0.9rem; display: block; }
+
+        pre {
+            background: var(--ink); color: #efe5cf; font-family: var(--mono);
+            padding: 22px 24px; border-radius: 4px; overflow-x: auto; font-size: 0.92rem; line-height: 1.6;
+        }
+        pre .c { color: #b6a689; }
+
+        footer {
+            border-top: 2px solid var(--rule); padding: 34px 0 48px;
+            font-family: var(--mono); font-size: 0.9rem; color: var(--ink-soft);
+        }
+        footer .container { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+        /* ---------- Responsiv ---------- */
+        @media (max-width: 860px) {
+            .flow { grid-template-columns: 1fr; }
+            .stamp { position: static; display: inline-block; margin: 34px 0 0 6px; font-size: 1.2rem; }
+        }
+        @media (max-width: 720px) {
+            body { font-size: 17px; }
+            .parties, .tactics, .kit { grid-template-columns: 1fr; }
+            .status-grid ul { columns: 1; }
+            .protocol { padding: 26px 22px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================= Hero ======================= -->
+    <header class="hero">
+        <div class="container">
+            <div class="file-head">
+                <span class="file-tab">AKTE Nr. 001</span>
+                <span class="file-subject">Gegenstand: Verhör eines Dokuments</span>
+            </div>
+
+            <h1>KI verhört KI.</h1>
+            <p class="lead">Ein Detektiv-Agent befragt deine Dokumente, bis die Lücken in der Aussage sichtbar werden.</p>
+
+            <p class="hero-meta">Detektiv-Agenten-Orchestrator · Open Source · Desktop-App für Windows</p>
+
+            <div class="buttons">
+                <a class="btn btn-primary" href="https://github.com/ddumdi11/detektiv-agenten-orchestrator">Zur Akte auf GitHub</a>
+                <a class="btn btn-secondary" href="#ermittlungsstand">Installation</a>
+            </div>
+            <div class="stamp" aria-hidden="true">IN ERMITTLUNG</div>
+        </div>
+    </header>
+
+    <!-- ======================= Der Fall ======================= -->
+    <section id="fall">
+        <div class="container">
+            <p class="section-label">Der Fall</p>
+            <h2>Zwei Modelle, ein Verhörraum.</h2>
+            <p class="intro">Ein Gedankenspiel, das zur App wurde: Statt ein Sprachmodell einfach nach einem Dokument zu fragen, lässt der Orchestrator zwei Modelle mit verteilten Rollen gegeneinander antreten. Der eine weiß, wie man fragt. Der andere weiß nur, was in deinen Unterlagen steht.</p>
+
+            <div class="parties">
+                <div class="party">
+                    <p class="role">ERMITTLER</p>
+                    <h3>🕵️ Der Detektiv</h3>
+                    <ul>
+                        <li>ein Cloud-Modell: Claude oder GPT</li>
+                        <li>kennt die Dokumente nicht, nur deine Hypothese</li>
+                        <li>stellt Folgefragen, sucht Lücken und Widersprüche</li>
+                        <li>hält fest, was die Aussagen belegen und was nicht</li>
+                    </ul>
+                </div>
+                <div class="party">
+                    <p class="role">ZEUGE</p>
+                    <h3>🗂️ Der Zeuge</h3>
+                    <ul>
+                        <li>ein lokales Modell über Ollama</li>
+                        <li>antwortet ausschließlich aus deinen Dokumenten</li>
+                        <li>niedrige Temperatur: wenig Fantasie, viel Aktenlage</li>
+                        <li>sagt offen, wenn etwas nicht im Dokument steht</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="flow">
+                <div class="flow-step"><strong>Hypothese</strong>Du formulierst eine Behauptung oder Frage.</div>
+                <div class="flow-step"><strong>Frage</strong>Der Detektiv wählt eine Taktik und fragt.</div>
+                <div class="flow-step"><strong>Aussage</strong>Der Zeuge sucht in den Dokumenten und antwortet.</div>
+                <div class="flow-step"><strong>Auswertung</strong>Der Detektiv notiert Befunde und Lücken.</div>
+                <div class="flow-step"><strong>Akte</strong>Nach der eingestellten Fragenzahl liegt das Protokoll vor.</div>
+            </div>
+            <p class="flow-note">Schritte 02 bis 04 wiederholen sich, bis das Verhör abgeschlossen ist.</p>
+        </div>
+    </section>
+
+    <!-- ======================= Taktiken ======================= -->
+    <section id="taktiken">
+        <div class="container">
+            <p class="section-label">Verhörtaktiken</p>
+            <h2>Vier Taktiken, wie Schach-Eröffnungen.</h2>
+            <p class="intro">Der Detektiv beginnt mit einer Taktik und wechselt selbstständig, wenn der Zeuge zweimal hintereinander nichts im Dokument findet. So läuft das Verhör nicht im Kreis.</p>
+
+            <div class="tactics">
+                <div class="tactic">
+                    <p class="code">breadth-first</p>
+                    <h3>Überblick</h3>
+                    <p>Erst die ganze Breite: Welche Aspekte behandelt das Dokument überhaupt?</p>
+                </div>
+                <div class="tactic">
+                    <p class="code">depth-first</p>
+                    <h3>Tiefenbohrung</h3>
+                    <p>Ein Thema, immer genauer nachgefragt, bis nichts mehr kommt.</p>
+                </div>
+                <div class="tactic">
+                    <p class="code">contradiction</p>
+                    <h3>Widerspruch</h3>
+                    <p>Aussagen gegen Allgemeinwissen halten und Unstimmigkeiten suchen.</p>
+                </div>
+                <div class="tactic">
+                    <p class="code">timeline</p>
+                    <h3>Zeitleiste</h3>
+                    <p>Abläufe und Reihenfolgen rekonstruieren: Was geschah wann?</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ======================= Protokoll ======================= -->
+    <section id="protokoll">
+        <div class="container">
+            <p class="section-label">Aus einem echten Verhör</p>
+            <h2>Was die Akte zeigt.</h2>
+            <p class="intro">Der eigentliche Wert liegt oft nicht in den Antworten, sondern in dem, was ein Dokument <em>nicht</em> hergibt. Ein gekürzter Auszug aus einem Testlauf:</p>
+
+            <div class="protocol">
+                <h4>Hypothese</h4>
+                <p>Manche Menschen haben unterentwickelte Dopaminrezeptoren, sind deshalb anfälliger für externe Dopaminzufuhr – und das lässt sich mit Nahrungsergänzungsmitteln teilweise ausgleichen.</p>
+
+                <h4>Frage 1</h4>
+                <p class="q">Welche Nahrungsergänzungsmittel können die Rezeptorfunktion verbessern, und über welche Mechanismen wirken sie?</p>
+                <p class="a">Tyrosin und Phenylalanin werden als Vorstufen des Dopamins genannt. <span class="gap">Über spezifische Nahrungsergänzungsmittel oder Mechanismen, die eine genetisch bedingte Unterentwicklung ausgleichen, steht jedoch nichts im Dokument.</span></p>
+
+                <h4>Befunde (Auswahl)</h4>
+                <p class="finding">Finding 104: <span class="gap">Das Dokument enthält keine Informationen über Dopaminrezeptor-Subtypen (D1 bis D5).</span></p>
+                <p class="finding">Finding 105: <span class="gap">Konkrete Genvarianten werden im Dokument nicht genannt.</span></p>
+                <p class="finding">Finding 106: Das Dokument beschreibt, dass sich bei manchen Menschen die Andockstellen für Dopamin nicht ordnungsgemäß entwickeln.</p>
+                <p class="finding">Finding 100: <span class="gap">Der Begriff „kürzlich“ wird verwendet, aber nirgends zeitlich eingegrenzt.</span></p>
+
+                <div class="status">
+                    <span><b>114</b> Befunde</span>
+                    <span><b>23 Min.</b> Verhördauer</span>
+                    <span>Status: <b>abgeschlossen</b></span>
+                </div>
+            </div>
+            <p class="protocol-note">Rot markiert: Lücken. Das Dokument stützt die Hypothese nur in Teilen, und genau das soll ein Verhör herausfinden.</p>
+        </div>
+    </section>
+
+    <!-- ======================= Ausrüstung ======================= -->
+    <section id="ausruestung">
+        <div class="container">
+            <p class="section-label">Ausrüstung</p>
+            <h2>Was im Koffer steckt.</h2>
+
+            <div class="kit">
+                <div class="kit-item">
+                    <h3>Lokale Dokumentensuche</h3>
+                    <p>PDF, TXT und DOCX werden in Abschnitte zerlegt, lokal mit Ollama eingebettet und in ChromaDB abgelegt. Der Zeuge findet passende Stellen per semantischer Suche (LangChain).</p>
+                </div>
+                <div class="kit-item">
+                    <h3>Zwei Zeugen-Modi</h3>
+                    <p>Volle Kontrolle mit LangChain-RAG oder schneller Einstieg über einen AnythingLLM-Workspace.</p>
+                </div>
+                <div class="kit-item">
+                    <h3>Feinjustierung (in Arbeit)</h3>
+                    <p>Für Abschnittsgröße, Überlappung, Trefferzahl und Ähnlichkeitsschwelle gibt es bereits Regler in der Oberfläche. Im Verhör nutzt der Zeuge aber vorerst feste Standardwerte, etwa fünf Treffer pro Frage.</p>
+                </div>
+                <div class="kit-item">
+                    <h3>Verhörprotokoll</h3>
+                    <p>Fortschritt live in der App, danach Fragen, Aussagen und Befunde in der Sitzungsübersicht.</p>
+                </div>
+            </div>
+
+            <p class="privacy">Zur Aktenlage: Deine Dokumente werden lokal verarbeitet. Der Detektiv in der Cloud sieht nie die ganzen Dateien, sondern nur seine Fragen und die Aussagen des Zeugen.</p>
+        </div>
+    </section>
+
+    <!-- ======================= Ermittlungsstand ======================= -->
+    <section id="ermittlungsstand">
+        <div class="container">
+            <p class="section-label">Ermittlungsstand</p>
+            <h2>Prototyp, Version 0.1.0.</h2>
+            <p class="intro">Der Detektiv-Agenten-Orchestrator ist ein funktionierender Prototyp für Windows. Die Ermittlungen laufen noch.</p>
+
+            <div class="status-grid">
+                <ul>
+                    <li>Node.js 18 LTS oder neuer<span>Electron, React, TypeScript</span></li>
+                    <li>Python 3.8 oder neuer<span>für die ChromaDB-Vektordatenbank</span></li>
+                    <li>Ollama<span>nomic-embed-text (Einbettung) + qwen2:7b-instruct (Zeugenaussagen)</span></li>
+                    <li>API-Schlüssel für Claude oder GPT<span>für den Detektiv</span></li>
+                    <li>Visual Studio 2022 Build Tools<span>für native Module unter Windows</span></li>
+                </ul>
+<pre><span class="c"># Akte holen</span>
+git clone https://github.com/ddumdi11/detektiv-agenten-orchestrator.git
+cd detektiv-agenten-orchestrator
+npm install
+
+<span class="c"># Zeugen vorbereiten</span>
+py -m venv chroma-env
+chroma-env\Scripts\activate
+pip install chromadb
+ollama pull nomic-embed-text
+ollama pull qwen2:7b-instruct
+
+<span class="c"># Verhör eröffnen</span>
+chroma run --port 8000
+npm start</pre>
+            </div>
+            <p class="flow-note">Ausführliche Anleitung im <a href="https://github.com/ddumdi11/detektiv-agenten-orchestrator#readme">README</a> und in der <a href="https://github.com/ddumdi11/detektiv-agenten-orchestrator/blob/main/SETUP.md">SETUP.md</a>.</p>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <span>MIT License · Thorsten Diederichs mit Claude</span>
+            <span><a href="https://github.com/ddumdi11/detektiv-agenten-orchestrator">GitHub</a> · <a href="https://github.com/ddumdi11/detektiv-agenten-orchestrator/issues">Issues</a></span>
+        </div>
+    </footer>
+
+</body>
+</html>
